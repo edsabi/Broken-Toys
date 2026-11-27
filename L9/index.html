@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 9</title>
+<style>
+  :root{--bg:#faf9f5;--card:#fff;--text:#1f1e1d;--muted:#6b6a65;--border:#e3e1d9;--accent:#534AB7;--accent-bg:#EEEDFE;--good:#3B6D11;--good-bg:#EAF3DE;--bad:#A32D2D;--bad-bg:#FCEBEB}
+  @media(prefers-color-scheme:dark){:root{--bg:#1a1a19;--card:#242423;--text:#ecebe6;--muted:#a09f99;--border:#3a3936;--accent:#AFA9EC;--accent-bg:#2e2a55;--good:#97C459;--good-bg:#173404;--bad:#F09595;--bad-bg:#501313}}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,sans-serif}
+  main{max-width:900px;margin:0 auto;padding:24px 16px 64px}h1{font-size:24px;font-weight:600;margin:0 0 4px}h2{font-size:18px;font-weight:600;margin:0 0 10px}
+  p.sub{color:var(--muted);margin:0 0 20px}section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin:0 0 18px}
+  label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
+  input,textarea,button{font:inherit;color:inherit}
+  input[type=text],textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+  textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;min-height:80px;resize:vertical;word-break:break-all}
+  button{padding:9px 16px;border-radius:8px;border:1px solid var(--border);background:var(--bg);cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  @media(prefers-color-scheme:dark){button.primary{color:#1a1a19}}
+  button:hover{filter:brightness(.96)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace}.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+  .goal{background:var(--accent-bg);border-radius:8px;padding:10px 12px;font-size:14px}
+  table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}th{color:var(--muted);font-weight:500;white-space:nowrap}
+  .msg{padding:10px 12px;border-radius:8px;font-size:14px;margin-top:10px;display:none}.msg.ok{display:block;background:var(--good-bg);color:var(--good)}.msg.err{display:block;background:var(--bad-bg);color:var(--bad)}
+  .result{font-size:18px;font-weight:600;word-break:break-word;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Level 9</h1>
+  <p class="sub">An interactive demo of this level's cipher. Generate a key pair, encrypt a message, and decrypt it.</p>
+
+  <section>
+    <h2>The scheme</h2>
+    <div class="goal">This folder has <span class="mono">pub.key</span> and <span class="mono">cipher.secret</span>. Recover the message in <span class="mono">cipher.secret</span> using only the public key.</div>
+    <div style="margin-top:12px"><table>
+      <tr><th>Length n</th><td class="mono">64</td></tr>
+      <tr><th>Private key</th><td class="mono">a sequence w&#8321;..w&#8345; where each w&#7522; exceeds the sum of all earlier ones, a modulus M larger than their total, and a multiplier r coprime to M</td></tr>
+      <tr><th>Public key</th><td class="mono">b&#7522; = r &middot; w&#7522; mod M, for i = 1..n</td></tr>
+      <tr><th>Encrypt a block</th><td class="mono">a block of n bits (m&#8321;..m&#8345;), each 0 or 1, becomes c = &Sigma;&#7522; m&#7522; &middot; b&#7522;</td></tr>
+      <tr><th>Message</th><td class="mono">split into n-bit blocks, most significant bit first; 8 bits per ASCII character</td></tr>
+      <tr><th>Decrypt</th><td class="mono">compute c&middot;r&#8315;&#185; mod M, then repeatedly take the largest w&#7522; not exceeding it and subtract; the ones taken are the 1-bits</td></tr>
+    </table></div>
+    <p class="note">Files: <span class="mono">pub.key</span> holds <span class="mono">n=64</span> then <span class="mono">b = b&#8321;,...,b&#8345;</span>. <span class="mono">cipher.secret</span> holds <span class="mono">c = c&#8321; c&#8322; ...</span>, one integer per block.</p>
+  </section>
+
+  <section>
+    <h2>1. Make a key pair</h2>
+    <div class="row" style="margin-top:0"><button class="primary" id="genBtn">Generate key pair</button></div>
+    <label for="pubOut">Public key (pub.key format, safe to share)</label>
+    <textarea id="pubOut" readonly></textarea>
+    <label for="secOut">Private key (keep secret)</label>
+    <textarea id="secOut" readonly></textarea>
+    <div class="msg" id="keyMsg"></div>
+  </section>
+
+  <section>
+    <h2>2. Encrypt <span class="note" style="margin:0">(needs only a public key)</span></h2>
+    <label for="pubIn">Public key</label>
+    <textarea id="pubIn" placeholder="n=64&#10;b = ..."></textarea>
+    <div class="row"><button id="useMine">Use the key from step 1</button></div>
+    <label for="msgIn">Message</label>
+    <input id="msgIn" type="text" value="hello world">
+    <div class="row"><button class="primary" id="encBtn">Encrypt</button></div>
+    <label for="ctOut">Ciphertext (cipher.secret format)</label>
+    <textarea id="ctOut" readonly></textarea>
+    <div class="row"><button id="toDec">Send to decrypt box &darr;</button></div>
+    <div class="msg" id="encMsg"></div>
+  </section>
+
+  <section>
+    <h2>3. Decrypt <span class="note" style="margin:0">(needs the private key)</span></h2>
+    <label for="secIn">Private key</label>
+    <textarea id="secIn" placeholder="w = ...&#10;M = ...&#10;r = ..."></textarea>
+    <label for="ctIn">Ciphertext</label>
+    <textarea id="ctIn" placeholder="c = ..."></textarea>
+    <div class="row"><button class="primary" id="decBtn">Decrypt</button></div>
+    <div class="msg" id="decMsg"></div>
+    <label>Decrypted message</label>
+    <div class="result" id="decOut">&ndash;</div>
+  </section>
+</main>
+
+<script>
+const N = 64;
+const $ = id => document.getElementById(id);
+
+// ---- big-integer helpers ----
+function randBits(k){
+  const bytes = (k + 7) >> 3;
+  const a = new Uint8Array(bytes);
+  crypto.getRandomValues(a);
+  let x = 0n;
+  for (const byte of a) x = (x << 8n) | BigInt(byte);
+  return x & ((1n << BigInt(k)) - 1n);
+}
+function egcd(a, b){ if (b === 0n) return [a, 1n, 0n]; const [g, x, y] = egcd(b, a % b); return [g, y, x - (a / b) * y]; }
+function modinv(a, m){ let [g, x] = egcd(((a % m) + m) % m, m); if (g !== 1n) throw new Error('not invertible'); return ((x % m) + m) % m; }
+
+// ---- scheme ----
+function keygen(){
+  const w = []; let tot = 0n;
+  for (let i = 0; i < N; i++){
+    const wi = tot + 1n + randBits(64) + (1n << BigInt(64 + i)); // each exceeds the running total
+    w.push(wi); tot += wi;
+  }
+  const M = tot + 1n + randBits(64);
+  let r;
+  do { r = 2n + randBits(M.toString(2).length); r = (r % (M - 2n)) + 2n; } while (egcd(r, M)[0] !== 1n);
+  const b = w.map(wi => (r * wi) % M);
+  return { w, M, r, b };
+}
+function bitsOf(text){
+  const bytes = new TextEncoder().encode(text);
+  const bits = [];
+  for (const byte of bytes) for (let k = 7; k >= 0; k--) bits.push((byte >> k) & 1);
+  while (bits.length % N) bits.push(0); // pad final block
+  return bits;
+}
+function encrypt(b, text){
+  const bits = bitsOf(text), cts = [];
+  for (let off = 0; off < bits.length; off += N){
+    let c = 0n;
+    for (let i = 0; i < N; i++) if (bits[off + i]) c += b[i];
+    cts.push(c);
+  }
+  return cts;
+}
+function decrypt(w, M, r, cts){
+  const rinv = modinv(r, M);
+  let bits = [];
+  for (const c of cts){
+    let cp = (c % M) * rinv % M;
+    const sel = new Array(N).fill(0);
+    for (let i = N - 1; i >= 0; i--){ if (w[i] <= cp){ sel[i] = 1; cp -= w[i]; } }
+    if (cp !== 0n) throw new Error('this ciphertext does not match this private key');
+    bits = bits.concat(sel);
+  }
+  const bytes = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  return new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(bytes)).replace(/\x00+$/, '');
+}
+
+// ---- parsing / formatting ----
+const fmtPub = b => 'n=' + N + '\nb = ' + b.join(',');
+const fmtSec = (w, M, r) => 'w = ' + w.join(',') + '\nM = ' + M + '\nr = ' + r;
+function parsePub(text){
+  const m = text.match(/b\s*=\s*([-\d,\s]+)/); if (!m) throw new Error('No "b = ..." line found.');
+  const b = m[1].split(',').map(s => s.trim()).filter(Boolean).map(BigInt);
+  if (b.length !== N) throw new Error('Public key must have ' + N + ' values; this has ' + b.length + '.');
+  return b;
+}
+function parseSec(text){
+  const wm = text.match(/w\s*=\s*([-\d,\s]+)/), Mm = text.match(/M\s*=\s*(\d+)/), rm = text.match(/r\s*=\s*(\d+)/);
+  if (!wm || !Mm || !rm) throw new Error('Private key needs w = ..., M = ..., and r = ... lines.');
+  const w = wm[1].split(',').map(s => s.trim()).filter(Boolean).map(BigInt);
+  if (w.length !== N) throw new Error('w must have ' + N + ' values; this has ' + w.length + '.');
+  return { w, M: BigInt(Mm[1]), r: BigInt(rm[1]) };
+}
+function parseCts(text){
+  const m = text.match(/c\s*=\s*([\d\s]+)/); const src = m ? m[1] : text;
+  const cts = src.trim().split(/\s+/).filter(Boolean).map(BigInt);
+  if (!cts.length) throw new Error('No ciphertext integers found.');
+  return cts;
+}
+function show(id, text, ok){ $(id).className = 'msg ' + (ok ? 'ok' : 'err'); $(id).textContent = text; }
+
+// ---- wiring ----
+let mine = null;
+$('genBtn').onclick = () => {
+  mine = keygen();
+  $('pubOut').value = fmtPub(mine.b);
+  $('secOut').value = fmtSec(mine.w, mine.M, mine.r);
+  $('pubIn').value = $('pubOut').value;
+  $('secIn').value = $('secOut').value;
+  show('keyMsg', 'New key pair: a public key of ' + N + ' values and its matching private key.', true);
+};
+$('useMine').onclick = () => { if (mine) $('pubIn').value = fmtPub(mine.b); };
+$('encBtn').onclick = () => {
+  try {
+    const b = parsePub($('pubIn').value);
+    const cts = encrypt(b, $('msgIn').value);
+    $('ctOut').value = 'c = ' + cts.join(' ');
+    show('encMsg', 'Encrypted into ' + cts.length + ' block(s).', true);
+  } catch (e){ show('encMsg', e.message, false); }
+};
+$('toDec').onclick = () => { $('ctIn').value = $('ctOut').value; $('ctIn').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+$('decBtn').onclick = () => {
+  try {
+    const { w, M, r } = parseSec($('secIn').value);
+    const cts = parseCts($('ctIn').value);
+    $('decOut').textContent = decrypt(w, M, r, cts) || '–';
+    show('decMsg', 'Decrypted ' + cts.length + ' block(s).', true);
+  } catch (e){ show('decMsg', e.message, false); $('decOut').textContent = '–'; }
+};
+
+$('genBtn').click();
+$('encBtn').click();
+$('ctIn').value = $('ctOut').value;
+$('decBtn').click();
+</script>
+</body>
+</html>

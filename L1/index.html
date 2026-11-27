@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 1</title>
+<style>
+  :root {
+    --bg: #faf9f5; --card: #ffffff; --text: #1f1e1d; --muted: #6b6a65; --border: #e3e1d9;
+    --accent: #534AB7; --accent-bg: #EEEDFE; --zero: #1D9E75; --zero-bg: #E1F5EE; --zero-fg: #085041;
+    --one: #D85A30; --one-bg: #FAECE7; --one-fg: #712B13; --warn-bg: #FAEEDA; --warn-fg: #633806;
+    --bad: #A32D2D; --good: #3B6D11; --key-bg: #FBEAF0; --key-fg: #72243E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a19; --card: #242423; --text: #ecebe6; --muted: #a09f99; --border: #3a3936;
+      --accent: #AFA9EC; --accent-bg: #2e2a55; --zero-bg: #0b3d31; --zero-fg: #9FE1CB;
+      --one-bg: #4f2414; --one-fg: #F5C4B3; --warn-bg: #4a2f08; --warn-fg: #FAC775;
+      --bad: #F09595; --good: #97C459; --key-bg: #4B1528; --key-fg: #F4C0D1;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin: 0 0 18px; }
+  label { font-size: 14px; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, textarea, button { font: inherit; color: inherit; }
+  input[type=number], input[type=text], textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
+  }
+  input.keybox { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; letter-spacing: 1px; }
+  textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; min-height: 110px; resize: vertical; }
+  button { padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #1a1a19; } }
+  button:hover { filter: brightness(0.96); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; }
+  .scroll { overflow-x: auto; }
+  .b0 { background: var(--zero-bg); color: var(--zero-fg); }
+  .b1 { background: var(--one-bg); color: var(--one-fg); }
+  .pub { background: var(--accent-bg); }
+  .keyc { background: var(--key-bg); color: var(--key-fg); }
+  .chip { display: inline-block; padding: 1px 8px; border-radius: 6px; font-family: ui-monospace, monospace; }
+  .note { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+  .warn { background: var(--warn-bg); color: var(--warn-fg); padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-top: 12px; }
+  .err { color: var(--bad); font-size: 14px; margin-top: 6px; min-height: 1em; }
+  .result { font-size: 22px; font-weight: 600; font-family: ui-monospace, monospace; word-break: break-all; }
+  .ok { color: var(--good); } .bad { color: var(--bad); }
+  details { margin-top: 12px; } summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .letter { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 10px; }
+  .letter h3 { font-size: 15px; margin: 0 0 6px; font-weight: 600; }
+  .flex2 { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+  @media (max-width: 720px) { .flex2 { grid-template-columns: 1fr; } }
+  .keymap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .keymap div { border-radius: 8px; padding: 6px 10px; text-align: center; font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.4; }
+  .keymap b { display: block; font-size: 16px; }
+  svg text { fill: var(--muted); font-size: 12px; font-family: system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Level 1</h1>
+
+  <!-- 1. Keys -->
+  <section>
+    <h2>1. Keys</h2>
+    <label for="keyText">Secret passphrase (letters and digits, 1–16 characters)</label>
+    <input id="keyText" class="keybox" type="text" value="Key7" maxlength="16" autocomplete="off" spellcheck="false">
+    <div class="err" id="keyErr"></div>
+    <div id="keyMap" class="keymap"></div>
+    <p class="note">Each character → its ASCII code → wrapped onto the clock (mod q). That list of numbers is the secret vector <b>s</b>.</p>
+
+    <div class="grid" style="margin-top:14px">
+      <div><label for="q">Clock size q (modulus)</label><input id="q" type="number" min="20" max="10000" value="100"></div>
+      <div><label for="m">Public rows</label><input id="m" type="number" min="1" max="40" value="8"></div>
+      <div><label for="offset">Max offset (±)</label><input id="offset" type="number" min="0" max="500" value="2"></div>
+    </div>
+    <div class="row"><button class="primary" id="genBtn">Generate new public key</button></div>
+    <div class="scroll" style="margin-top:14px"><table id="pubTable"></table></div>
+    <div id="keyWarn"></div>
+    <p class="note">Each public row is a random list <b>a</b> (one number per key character) and <span class="mono">b = a · s + offset (mod q)</span>, where <span class="mono">a · s</span> means multiply matching positions and add them up. Anyone can see a and b, but the offset hides s.</p>
+    <label for="pubOut" style="margin-top:14px">Your public key: safe to share, so anyone can use it to encrypt messages to you</label>
+    <textarea id="pubOut" readonly></textarea>
+    <div class="row" style="margin-top:8px"><button id="copyPubBtn">Copy public key</button></div>
+  </section>
+
+  <!-- 2. Encrypt -->
+  <section>
+    <h2>2. Encrypt</h2>
+    <label for="pubIn">Public key to encrypt with (yours, or paste someone else's)</label>
+    <textarea id="pubIn" placeholder="q=100 (a1,a2,... | b) (a1,a2,... | b) ..."></textarea>
+    <div class="row" style="margin-top:8px"><button id="useMineBtn">Use my public key</button></div>
+    <div class="err" id="pubErr"></div>
+    <p class="note" style="margin-top:0">Encrypting needs only the public key. No passphrase is used here.</p>
+    <label for="msg" style="margin-top:12px">Message</label>
+    <input id="msg" type="text" value="hello world">
+    <div class="row" style="margin-top:12px"><button class="primary" id="encBtn">Encrypt</button></div>
+    <p class="note">For each bit: flip a coin for each public row. Add up the chosen rows' <b>a</b> lists position by position to get the list <b>u</b>, and add up their <b>b</b> values to get <b>v</b> (wrapping at q). If the bit is 1, add <b>q/2</b> to v.</p>
+    <label for="ctOut" style="margin-top:12px">Ciphertext, one (u | v) group per bit, 8 groups per byte</label>
+    <textarea id="ctOut" readonly></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="copyBtn">Copy ciphertext</button>
+      <button id="toDecBtn">Send to decrypt box ↓</button>
+    </div>
+    <details id="encDetails"><summary>Show every encryption step</summary><div id="encSteps"></div></details>
+  </section>
+
+  <!-- 3. Decrypt -->
+  <section>
+    <h2>3. Decrypt</h2>
+    <label for="decKey">Passphrase to try</label>
+    <input id="decKey" class="keybox" type="text" value="Key7" maxlength="16" autocomplete="off" spellcheck="false">
+    <div class="err" id="decKeyErr"></div>
+    <label for="ctIn" style="margin-top:8px">Ciphertext</label>
+    <textarea id="ctIn" placeholder="Paste (u1,u2,... | v) groups here"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="decBtn">Decrypt</button>
+      <button id="wrongBtn">Try a random wrong passphrase</button>
+      <button id="nearBtn">Change one character</button>
+    </div>
+    <p class="note">Decrypting needs only your passphrase and the ciphertext (which carries q at the front). No public key is used here. For each group: compute <span class="mono">d = v − u · s (mod q)</span>. Near 0 means bit 0. Near q/2 means bit 1.</p>
+    <div class="flex2" style="margin-top:12px">
+      <div>
+        <label>Decrypted message</label>
+        <div id="decOut" class="result">–</div>
+        <div id="decStats" class="note"></div>
+      </div>
+      <svg id="clock" viewBox="0 0 300 300" width="100%" role="img" aria-label="Decryption clock"></svg>
+    </div>
+    <details id="decDetails"><summary>Show every decryption step</summary><div id="decSteps"></div></details>
+  </section>
+</main>
+
+<script>
+// ---------- core math ----------
+const mod = (x, q) => ((x % q) + q) % q;
+const ALNUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+function randInt(n) {            // uniform integer in [0, n)
+  const buf = new Uint32Array(1);
+  const limit = Math.floor(0x100000000 / n) * n;
+  do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+  return buf[0] % n;
+}
+const dot = (x, y, q) => mod(x.reduce((t, xi, i) => t + xi * (y[i] || 0), 0), q);
+const keyValid = k => /^[A-Za-z0-9]{1,16}$/.test(k);
+const keyToVector = (k, q) => [...k].map(c => mod(c.charCodeAt(0), q));
+
+function makePublicKey(q, s, m, offset) {
+  const n = s.length, rows = [];
+  for (let i = 0; i < m; i++) {
+    const a = Array.from({ length: n }, () => randInt(q));
+    const e = randInt(2 * offset + 1) - offset;
+    rows.push({ a, e, as: dot(a, s, q), b: mod(dot(a, s, q) + e, q) });
+  }
+  return { q, n, rows };
+}
+
+function encryptBit(bit, pub) {
+  const { q, n, rows } = pub;
+  let chosen;
+  do { chosen = rows.map((_, i) => i).filter(() => randInt(2) === 1); } while (chosen.length === 0);
+  const sumA = Array.from({ length: n }, (_, j) => chosen.reduce((t, i) => t + rows[i].a[j], 0));
+  const u = sumA.map(x => mod(x, q));
+  const sumB = chosen.reduce((t, i) => t + rows[i].b, 0);
+  const vBefore = mod(sumB, q);
+  const v = mod(vBefore + bit * Math.floor(q / 2), q);
+  return { bit, chosen, sumA, u, sumB, vBefore, v };
+}
+
+function decryptGroup(u, v, s, q) {
+  const raw = u.reduce((t, ui, i) => t + ui * (s[i] || 0), 0);
+  const us = mod(raw, q);
+  const d = mod(v - us, q);
+  const bit = (d > q / 4 && d < (3 * q) / 4) ? 1 : 0;
+  return { u, v, raw, us, d, bit };
+}
+
+const bytesToBits = bytes => [...bytes].flatMap(b => [7,6,5,4,3,2,1,0].map(k => (b >> k) & 1));
+function bitsToBytes(bits) {
+  const out = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(bits.slice(i, i + 8).reduce((v, b) => v * 2 + b, 0));
+  return new Uint8Array(out);
+}
+const showChar = c => c === ' ' ? '␣' : c;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+let pub = null, secret = null, keyText = '', lastEnc = null;
+
+function readParams() {
+  const q = Math.max(20, parseInt($('q').value) || 100);
+  const m = Math.min(40, Math.max(1, parseInt($('m').value) || 8));
+  const offset = Math.max(0, parseInt($('offset').value) || 0);
+  return { q, m, offset };
+}
+
+function renderKeyMap(k, q, target) {
+  $(target).innerHTML = [...k].map(c => {
+    const code = c.charCodeAt(0), v = mod(code, q);
+    return `<div class="keyc"><b>${esc(c)}</b>${code}${code !== v ? ` → ${v}` : ''}</div>`;
+  }).join('');
+}
+
+function renderKeys() {
+  const { q, n, rows } = pub;
+  const s = secret;
+  let h = '<tr><th>Row</th><th>a (public list)</th><th>a · s</th><th>offset e</th><th>b (public)</th></tr>';
+  rows.forEach((r, i) => {
+    h += `<tr><td>#${i + 1}</td><td class="mono">[${r.a.join(', ')}]</td><td class="mono">${r.as}</td><td class="mono">${r.e >= 0 ? '+' : ''}${r.e}</td><td class="mono pub">${r.b}</td></tr>`;
+  });
+  $('pubTable').innerHTML = h;
+  const worst = rows.reduce((t, r) => t + Math.abs(r.e), 0);
+  let warn = '';
+  if (worst >= q / 4) warn += `<div class="warn">Heads up: the offset can add up to ±${worst}, which reaches q/4 = ${q / 4}. Some bits may decrypt wrong. Lower the offset or the number of rows, or raise q.</div>`;
+  if (s.some(x => x === 0)) warn += `<div class="warn">One of your key characters wraps to 0 on this clock, so it adds nothing to the secret. Try a different character or a different q.</div>`;
+  if (rows.length <= n) warn += `<div class="warn">Tip: use more public rows than key characters (${n}). With too few rows there aren't many combinations to pick from.</div>`;
+  $('keyWarn').innerHTML = warn;
+}
+
+function generate() {
+  const k = $('keyText').value;
+  if (!keyValid(k)) { $('keyErr').textContent = 'Use 1–16 letters or digits only (no spaces or symbols).'; return false; }
+  $('keyErr').textContent = '';
+  const p = readParams();
+  keyText = k;
+  secret = keyToVector(k, p.q);
+  renderKeyMap(k, p.q, 'keyMap');
+  pub = makePublicKey(p.q, secret, p.m, p.offset);
+  renderKeys();
+  $('pubOut').value = exportPub(pub);
+  $('pubIn').value = $('pubOut').value; $('pubErr').textContent = '';
+  $('decKey').value = k; $('decKeyErr').textContent = '';
+  $('ctOut').value = ''; $('encSteps').innerHTML = ''; lastEnc = null;
+  return true;
+}
+
+function exportPub(p) {
+  return `q=${p.q} ` + p.rows.map(r => `(${r.a.join(',')} | ${r.b})`).join(' ');
+}
+
+function parsePub(str) {
+  const qm = str.match(/q\s*=\s*(\d+)/);
+  if (!qm) return { error: 'Missing "q=..." at the start of the public key.' };
+  const q = parseInt(qm[1]);
+  if (q < 2) return { error: 'q must be at least 2.' };
+  const rows = parseCiphertext(str).map(g => ({ a: g.u.map(x => mod(x, q)), b: mod(g.v, q) }));
+  if (!rows.length) return { error: 'No (a1,a2,... | b) rows found in the public key.' };
+  const n = rows[0].a.length;
+  if (rows.some(r => r.a.length !== n)) return { error: 'Every row must have the same number of a values.' };
+  return { q, n, rows };
+}
+
+function encrypt() {
+  const encPub = parsePub($('pubIn').value);
+  if (encPub.error) { $('pubErr').textContent = encPub.error; return false; }
+  $('pubErr').textContent = '';
+  const text = $('msg').value;
+  const bytes = new TextEncoder().encode(text);
+  const steps = bytesToBits(bytes).map(b => encryptBit(b, encPub));
+  lastEnc = { text, bytes, steps };
+  $('ctOut').value = `q=${encPub.q} ` + steps.map(c => `(${c.u.join(',')} | ${c.v})`).join(' ');
+
+  const { q, rows } = encPub, half = Math.floor(q / 2);
+  let html = '';
+  for (let i = 0; i < bytes.length; i++) {
+    const chunk = steps.slice(i * 8, i * 8 + 8);
+    const ch = String.fromCharCode(bytes[i]);
+    html += `<div class="letter"><h3>Byte ${i + 1}: ${bytes[i] < 128 ? `"${esc(showChar(ch))}" = ` : ''}${bytes[i]} = <span class="mono">${chunk.map(c => c.bit).join('')}</span></h3><div class="scroll"><table>
+      <tr><th>Bit</th><th>Rows picked</th><th>u = a lists added up</th><th>v = b values added up</th><th>+ q/2 if 1</th><th>Send (u | v)</th></tr>`;
+    for (const c of chunk) {
+      const uTxt = c.sumA.map((x, j) => x === c.u[j] ? `${x}` : `${x}→${c.u[j]}`).join(', ');
+      const bList = c.chosen.map(j => rows[j].b).join(' + ');
+      const vTxt = c.chosen.length > 1 ? `${bList} = ${c.sumB}${c.sumB !== c.vBefore ? ` → ${c.vBefore}` : ''}` : `${c.vBefore}`;
+      html += `<tr><td><span class="chip b${c.bit}">${c.bit}</span></td>
+        <td class="mono">${c.chosen.map(j => '#' + (j + 1)).join(' ')}</td>
+        <td class="mono">[${uTxt}]</td><td class="mono">${vTxt}</td>
+        <td class="mono">${c.bit ? `${c.vBefore} + ${half} = ${c.vBefore + half}${c.vBefore + half >= q ? ` → ${c.v}` : ''}` : '—'}</td>
+        <td class="mono"><b>(${c.u.join(',')} | ${c.v})</b></td></tr>`;
+    }
+    html += '</table></div></div>';
+  }
+  html += `<p class="note">"→" means wrapping around the clock: keep the remainder after dividing by ${q}. The u list is added position by position: first numbers together, second numbers together, and so on.</p>`;
+  $('encSteps').innerHTML = html;
+  return true;
+}
+
+function parseCiphertext(str) {
+  const out = [], re = /\(\s*([-\d,\s]+?)\s*\|\s*(-?\d+)\s*\)/g;
+  let m;
+  while ((m = re.exec(str))) out.push({ u: m[1].split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x)), v: parseInt(m[2]) });
+  return out;
+}
+
+function decrypt(override) {
+  const qm = $('ctIn').value.match(/q\s*=\s*(\d+)/);
+  const q = qm ? parseInt(qm[1]) : (pub ? pub.q : readParams().q);
+  if (override !== undefined) $('decKey').value = override;
+  const k = $('decKey').value;
+  if (!keyValid(k)) { $('decKeyErr').textContent = 'Use 1–16 letters or digits only.'; return; }
+  $('decKeyErr').textContent = '';
+  const s = keyToVector(k, q);
+  const groups = parseCiphertext($('ctIn').value);
+  if (!groups.length) { $('decOut').textContent = '–'; $('decStats').textContent = 'Paste or send a ciphertext first.'; drawClock([], q); return; }
+  const n = groups[0].u.length;
+  const res = groups.map(g => decryptGroup(g.u.map(x => mod(x, q)), mod(g.v, q), s, q));
+  const bytes = bitsToBytes(res.map(r => r.bit));
+  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  const shown = [...text].map(c => (c.charCodeAt(0) < 32 || c === '�') ? '·' : c).join('');
+
+  const orig = lastEnc && lastEnc.steps.length === res.length ? lastEnc.steps.map(c => c.bit) : null;
+  const errs = orig ? res.reduce((t, r, i) => t + (r.bit !== orig[i] ? 1 : 0), 0) : null;
+  const correct = orig && errs === 0;
+
+  $('decOut').innerHTML = `<span class="${orig ? (correct ? 'ok' : 'bad') : ''}">${esc(shown) || '–'}</span>`;
+  let stats = `${res.length} groups → ${res.length / 8 | 0} bytes, using passphrase "${esc(k)}".`;
+  if (k.length !== n) stats += ` Note: the ciphertext was made with a ${n}-character key, but this passphrase has ${k.length}.`;
+  if (orig) stats += correct ? ' All bits match the original ✓' : ` ${errs} of ${res.length} bits differ from the original.`;
+  $('decStats').textContent = stats;
+
+  drawClock(res, q, orig);
+
+  let html = `<div class="keymap" id="decKeyMap"></div>`;
+  for (let i = 0; i * 8 + 8 <= res.length; i++) {
+    const chunk = res.slice(i * 8, i * 8 + 8);
+    const val = chunk.reduce((v, r) => v * 2 + r.bit, 0);
+    html += `<div class="letter"><h3>Byte ${i + 1}: <span class="mono">${chunk.map(r => r.bit).join('')}</span> = ${val}${val >= 32 && val < 127 ? ` = "${esc(showChar(String.fromCharCode(val)))}"` : ''}</h3><div class="scroll"><table>
+      <tr><th>(u | v)</th><th>u · s (multiply matching positions, add)</th><th>d = v − u · s</th><th>Near</th><th>Bit</th></tr>`;
+    for (const r of chunk) {
+      const terms = r.u.map((ui, j) => `${ui}×${s[j] !== undefined ? s[j] : 0}`).join(' + ');
+      const rawD = r.v - r.us;
+      html += `<tr><td class="mono">(${r.u.join(',')} | ${r.v})</td>
+        <td class="mono">${terms} = ${r.raw}${r.raw !== r.us ? ` → ${r.us}` : ''}</td>
+        <td class="mono">${r.v} − ${r.us} = ${rawD}${rawD !== r.d ? ` → ${r.d}` : ''}</td>
+        <td>${r.bit ? 'q/2' : '0'}</td><td><span class="chip b${r.bit}">${r.bit}</span></td></tr>`;
+    }
+    html += '</table></div></div>';
+  }
+  $('decSteps').innerHTML = html;
+  renderKeyMap(k, q, 'decKeyMap');
+}
+
+function drawClock(res, q, orig) {
+  const cx = 150, cy = 150, R = 115;
+  let h = `
+    <path d="M${cx - R} ${cy} A${R} ${R} 0 0 1 ${cx + R} ${cy} Z" fill="var(--zero)" fill-opacity="0.10"/>
+    <path d="M${cx - R} ${cy} A${R} ${R} 0 0 0 ${cx + R} ${cy} Z" fill="var(--one)" fill-opacity="0.10"/>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--border)"/>
+    <line x1="${cx - R - 8}" y1="${cy}" x2="${cx + R + 8}" y2="${cy}" stroke="var(--border)" stroke-dasharray="4 4"/>
+    <text x="${cx}" y="${cy - R - 10}" text-anchor="middle">0</text>
+    <text x="${cx}" y="${cy + R + 20}" text-anchor="middle">${Math.floor(q / 2)}</text>
+    <text x="${cx}" y="${cy - 40}" text-anchor="middle">near 0 → bit 0</text>
+    <text x="${cx}" y="${cy + 48}" text-anchor="middle">near q/2 → bit 1</text>`;
+  res.forEach((r, i) => {
+    const t = 2 * Math.PI * r.d / q, rr = R - 12 + (i % 6) * 4;
+    const x = cx + rr * Math.sin(t), y = cy - rr * Math.cos(t);
+    const truth = orig ? orig[i] : r.bit;
+    h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${truth ? 'var(--one)' : 'var(--zero)'}" fill-opacity="0.75"${orig && orig[i] !== r.bit ? ' stroke="var(--bad)" stroke-width="2"' : ''}/>`;
+  });
+  $('clock').innerHTML = h;
+}
+
+// ---------- wiring ----------
+const randomKey = len => Array.from({ length: len }, () => ALNUM[randInt(ALNUM.length)]).join('');
+function regenerateAll() { if (generate()) { encrypt(); $('ctIn').value = $('ctOut').value; decrypt(); } }
+
+$('genBtn').onclick = regenerateAll;
+$('keyText').addEventListener('change', regenerateAll);
+['q', 'm', 'offset'].forEach(id => $(id).addEventListener('change', regenerateAll));
+$('keyText').addEventListener('input', () => {
+  const k = $('keyText').value;
+  $('keyErr').textContent = keyValid(k) || !k ? '' : 'Use 1–16 letters or digits only (no spaces or symbols).';
+  if (keyValid(k)) renderKeyMap(k, readParams().q, 'keyMap');
+});
+$('encBtn').onclick = () => { if (encrypt()) { $('ctIn').value = $('ctOut').value; decrypt(); } };
+$('copyPubBtn').onclick = () => navigator.clipboard && navigator.clipboard.writeText($('pubOut').value);
+$('useMineBtn').onclick = () => { $('pubIn').value = $('pubOut').value; $('pubErr').textContent = ''; };
+$('copyBtn').onclick = () => navigator.clipboard && navigator.clipboard.writeText($('ctOut').value);
+$('toDecBtn').onclick = () => { $('ctIn').value = $('ctOut').value; $('ctIn').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+$('decBtn').onclick = () => decrypt();
+$('wrongBtn').onclick = () => {
+  let k; do { k = randomKey(keyText.length); } while (k === keyText);
+  decrypt(k);
+};
+$('nearBtn').onclick = () => {
+  const i = randInt(keyText.length);
+  let c; do { c = ALNUM[randInt(ALNUM.length)]; } while (c === keyText[i] || mod(c.charCodeAt(0), pub.q) === secret[i]);
+  decrypt(keyText.slice(0, i) + c + keyText.slice(i + 1));
+};
+
+regenerateAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 5</title>
+<style>
+  :root {
+    --bg: #faf9f5; --card: #ffffff; --text: #1f1e1d; --muted: #6b6a65; --border: #e3e1d9;
+    --accent: #534AB7; --accent-bg: #EEEDFE; --zero: #1D9E75; --zero-bg: #E1F5EE; --zero-fg: #085041;
+    --one: #D85A30; --one-bg: #FAECE7; --one-fg: #712B13; --warn-bg: #FAEEDA; --warn-fg: #633806;
+    --bad: #A32D2D; --bad-bg: #FCEBEB; --good: #3B6D11; --good-bg: #EAF3DE; --key-bg: #FBEAF0; --key-fg: #72243E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a19; --card: #242423; --text: #ecebe6; --muted: #a09f99; --border: #3a3936;
+      --accent: #AFA9EC; --accent-bg: #2e2a55; --zero-bg: #0b3d31; --zero-fg: #9FE1CB;
+      --one-bg: #4f2414; --one-fg: #F5C4B3; --warn-bg: #4a2f08; --warn-fg: #FAC775;
+      --bad: #F09595; --bad-bg: #501313; --good: #97C459; --good-bg: #173404; --key-bg: #4B1528; --key-fg: #F4C0D1;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin: 0 0 18px; }
+  label { font-size: 14px; color: var(--muted); display: block; margin: 10px 0 4px; }
+  input, textarea, button { font: inherit; color: inherit; }
+  input[type=text], textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+  textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; min-height: 110px; resize: vertical; word-break: break-all; }
+  button { padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #1a1a19; } }
+  button:hover { filter: brightness(0.96); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  .chip { display: inline-block; padding: 1px 8px; border-radius: 6px; font-family: ui-monospace, monospace; }
+  .b0 { background: var(--zero-bg); color: var(--zero-fg); } .b1 { background: var(--one-bg); color: var(--one-fg); }
+  .note { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+  .goal { background: var(--accent-bg); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  .msg { padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-top: 10px; display: none; }
+  .msg.ok { display: block; background: var(--good-bg); color: var(--good); }
+  .msg.err { display: block; background: var(--bad-bg); color: var(--bad); }
+  .result { font-size: 22px; font-weight: 600; font-family: ui-monospace, monospace; word-break: break-all; }
+  .file { font-size: 14px; }
+  details { margin-top: 12px; } summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Level 5</h1>
+
+  <section>
+    <h2>The challenge</h2>
+    <div class="goal">This folder has <span class="mono">pub.key</span> (the public key) and <span class="mono">cipher.secret</span> (an encrypted message). Recover the message <b>without</b> the secret key. The message is 18 ASCII characters, 8 bits per character, most significant bit first.</div>
+    <div class="scroll" style="margin-top:12px"><table id="params"></table></div>
+    <p class="note">File format: one line starting with <span class="mono">q=3331</span>, then groups <span class="mono">(x1,x2,...,xn | y)</span>. In pub.key each group is a public row (a | b). In cipher.secret each group is one encrypted bit (u | v).</p>
+  </section>
+
+  <section>
+    <h2>1. Keys</h2>
+    <div class="row" style="margin-top:0"><button class="primary" id="genBtn">Generate a new key pair</button></div>
+    <label for="pubOut">Public key (pub.key format, safe to share)</label>
+    <textarea id="pubOut" readonly></textarea>
+    <div class="row"><button id="dlPub">Download pub.key</button></div>
+    <label for="secOut">Secret key (keep private)</label>
+    <textarea id="secOut" readonly style="min-height:60px"></textarea>
+    <div class="row"><button id="dlSec">Download secret.key</button></div>
+    <div class="msg" id="keyMsg"></div>
+  </section>
+
+  <section>
+    <h2>2. Encrypt <span class="note" style="margin:0">(needs only a public key)</span></h2>
+    <label for="pubIn">Public key</label>
+    <textarea id="pubIn" placeholder="q=3331 (a1,...,an | b) ..."></textarea>
+    <div class="row"><label class="file" style="margin:0">Load a pub.key file <input type="file" id="pubFile" accept=".key,.txt,text/plain"></label><button id="useMine">Use the key from step 1</button></div>
+    <label for="msgIn">Message</label>
+    <input id="msgIn" type="text" value="hello world">
+    <div class="row"><button class="primary" id="encBtn">Encrypt</button></div>
+    <label for="ctOut">Ciphertext (cipher.secret format)</label>
+    <textarea id="ctOut" readonly></textarea>
+    <div class="row"><button id="dlCt">Download cipher.secret</button><button id="toDec">Send to decrypt box ↓</button></div>
+    <div class="msg" id="encMsg"></div>
+  </section>
+
+  <section>
+    <h2>3. Decrypt <span class="note" style="margin:0">(needs the secret key)</span></h2>
+    <label for="secIn">Secret key</label>
+    <textarea id="secIn" style="min-height:60px" placeholder="s=(...)"></textarea>
+    <label for="ctIn">Ciphertext</label>
+    <textarea id="ctIn" placeholder="q=3331 (u1,...,un | v) ..."></textarea>
+    <div class="row"><label class="file" style="margin:0">Load a cipher.secret file <input type="file" id="ctFile" accept=".secret,.txt,text/plain"></label></div>
+    <div class="row"><button class="primary" id="decBtn">Decrypt</button></div>
+    <div class="msg" id="decMsg"></div>
+    <label>Decrypted message</label>
+    <div class="result" id="decOut">–</div>
+    <details><summary>Show every decryption step</summary><div id="decSteps"></div></details>
+  </section>
+</main>
+
+<script>
+const LEVEL = {"n": 250, "q": 3331, "m": 190, "secret": 2, "offset": 2, "mult": 3};
+const $ = id => document.getElementById(id);
+const mod = (x, q) => ((x % q) + q) % q;
+const HALF = Math.floor(LEVEL.q / 2);
+function randInt(n) { const b = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n; do crypto.getRandomValues(b); while (b[0] >= lim); return b[0] % n; }
+const sampleSecret = () => LEVEL.secret === 'uniform' ? randInt(LEVEL.q) : randInt(2 * LEVEL.secret + 1) - LEVEL.secret;
+const sampleOffset = () => randInt(2 * LEVEL.offset + 1) - LEVEL.offset;
+const sampleR = () => LEVEL.mult === 3 ? randInt(3) - 1 : randInt(2);
+const centered = (x, q) => (x > q / 2 ? x - q : x);
+
+function describe() {
+  const L = LEVEL;
+  const rows = [
+    ['Modulus q', L.q], ['Dimension n', L.n], ['Public rows m', L.m],
+    ['Secret s', L.secret === 'uniform' ? 'Each entry uniformly random mod q' : `Each entry uniformly random from −${L.secret} to ${L.secret}`],
+    ['Offset e', `Each e_i uniformly random from −${L.offset} to ${L.offset}`],
+    ['Public row', 'b = a · s + e (mod q)'],
+    ['Multipliers r', L.mult === 3 ? 'Each r_i uniformly random from −1, 0, 1 (not all zero)' : 'Each r_i uniformly random from 0, 1 (not all zero)'],
+    ['Encrypt one bit', `u = Σ r_i · a_i, v = Σ r_i · b_i + bit × ${HALF} (mod q)`],
+    ['Decrypt', `d = v − u · s (mod q); near ${HALF} means 1, near 0 means 0`],
+  ];
+  $('params').innerHTML = rows.map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('');
+}
+
+function parseGroups(str) {
+  const out = [], re = /\(\s*([-\d,\s]+?)\s*\|\s*(-?\d+)\s*\)/g; let m;
+  while ((m = re.exec(str))) out.push({ x: m[1].split(',').map(t => parseInt(t.trim())).filter(t => !isNaN(t)), y: parseInt(m[2]) });
+  return out;
+}
+function parseFile(str, what) {
+  const qm = str.match(/q\s*=\s*(\d+)/i);
+  if (!qm) throw new Error(`The ${what} must start with "q=${LEVEL.q}".`);
+  const q = parseInt(qm[1]);
+  if (q !== LEVEL.q) throw new Error(`This level uses q=${LEVEL.q}, but the ${what} says q=${q}.`);
+  const g = parseGroups(str);
+  if (!g.length) throw new Error(`No (x1,...,xn | y) groups found in the ${what}.`);
+  if (g.some(r => r.x.length !== LEVEL.n)) throw new Error(`Every group in the ${what} must have n = ${LEVEL.n} numbers before the "|".`);
+  return g.map(r => ({ x: r.x.map(v => mod(v, q)), y: mod(r.y, q) }));
+}
+function parseSecret(str) {
+  const nums = (str.replace(/^\s*s\s*=/i, '').match(/-?\d+/g) || []).map(Number);
+  if (nums.length !== LEVEL.n) throw new Error(`The secret key must have n = ${LEVEL.n} numbers; this one has ${nums.length}.`);
+  return nums.map(v => mod(v, LEVEL.q));
+}
+const fmtGroups = groups => `q=${LEVEL.q} ` + groups.map(g => `(${g.x.join(',')} | ${g.y})`).join(' ');
+const dot = (a, s) => a.reduce((t, x, j) => t + x * s[j], 0);
+function show(id, text, ok) { $(id).className = 'msg ' + (ok ? 'ok' : 'err'); $(id).textContent = text; }
+function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+
+let mine = null;
+function generate() {
+  const { q, n, m } = LEVEL;
+  const s = Array.from({ length: n }, sampleSecret).map(v => mod(v, q));
+  const rows = Array.from({ length: m }, () => { const a = Array.from({ length: n }, () => randInt(q)); return { x: a, y: mod(dot(a, s) + sampleOffset(), q) }; });
+  mine = { s, rows };
+  $('pubOut').value = fmtGroups(rows);
+  $('secOut').value = `s=(${s.map(v => centered(v, q)).join(',')})`;
+  $('pubIn').value = $('pubOut').value; $('secIn').value = $('secOut').value;
+  show('keyMsg', `New key pair: ${m} public rows of ${n} numbers each.`, true);
+}
+function encrypt() {
+  try {
+    const rows = parseFile($('pubIn').value, 'public key');
+    const bytes = new TextEncoder().encode($('msgIn').value);
+    const bits = [...bytes].flatMap(b => [7, 6, 5, 4, 3, 2, 1, 0].map(k => (b >> k) & 1));
+    const ct = bits.map(bit => {
+      let r; do { r = rows.map(sampleR); } while (r.every(v => v === 0));
+      const u = Array.from({ length: LEVEL.n }, (_, j) => mod(r.reduce((t, ri, i) => t + ri * rows[i].x[j], 0), LEVEL.q));
+      const v = mod(r.reduce((t, ri, i) => t + ri * rows[i].y, 0) + bit * HALF, LEVEL.q);
+      return { x: u, y: v };
+    });
+    $('ctOut').value = fmtGroups(ct);
+    show('encMsg', `Encrypted ${bytes.length} bytes into ${ct.length} groups.`, true);
+  } catch (e) { show('encMsg', e.message, false); }
+}
+function decrypt() {
+  try {
+    const s = parseSecret($('secIn').value);
+    const groups = parseFile($('ctIn').value, 'ciphertext');
+    const q = LEVEL.q;
+    const res = groups.map(g => { const us = mod(dot(g.x, s), q), d = mod(g.y - us, q); return { v: g.y, us, d, bit: (d > q / 4 && d < 3 * q / 4) ? 1 : 0 }; });
+    const bytes = [];
+    for (let i = 0; i + 8 <= res.length; i += 8) bytes.push(res.slice(i, i + 8).reduce((t, r) => t * 2 + r.bit, 0));
+    const text = new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(bytes));
+    $('decOut').textContent = [...text].map(c => (c.charCodeAt(0) < 32 || c === '�') ? '·' : c).join('') || '–';
+    const worst = Math.max(...res.map(r => Math.min(Math.abs(r.d - r.bit * HALF), q - Math.abs(r.d - r.bit * HALF))));
+    show('decMsg', `${groups.length} groups → ${bytes.length} bytes. Largest distance from 0 or ${HALF}: ${worst} (decryption is reliable below ${Math.floor(q / 4)}).`, true);
+    let html = '';
+    for (let i = 0; i * 8 + 8 <= res.length; i++) {
+      const chunk = res.slice(i * 8, i * 8 + 8), val = chunk.reduce((t, r) => t * 2 + r.bit, 0);
+      html += `<h3 style="font-size:14px;margin:12px 0 4px">Byte ${i + 1}: <span class="mono">${chunk.map(r => r.bit).join('')}</span> = ${val}${val >= 32 && val < 127 ? ` = "${String.fromCharCode(val).replace(/</g, '&lt;')}"` : ''}</h3><div class="scroll"><table><tr><th>v</th><th>u · s mod q</th><th>d = v − u · s</th><th>Bit</th></tr>` +
+        chunk.map(r => `<tr><td class="mono">${r.v}</td><td class="mono">${r.us}</td><td class="mono">${r.d}</td><td><span class="chip b${r.bit}">${r.bit}</span></td></tr>`).join('') + '</table></div>';
+    }
+    $('decSteps').innerHTML = html;
+  } catch (e) { show('decMsg', e.message, false); $('decOut').textContent = '–'; }
+}
+function loadFile(input, target) { const f = input.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $(target).value = r.result.trim(); }; r.readAsText(f); }
+
+describe();
+$('genBtn').onclick = generate;
+$('dlPub').onclick = () => $('pubOut').value && download('pub.key', $('pubOut').value);
+$('dlSec').onclick = () => $('secOut').value && download('secret.key', $('secOut').value);
+$('useMine').onclick = () => { $('pubIn').value = $('pubOut').value; };
+$('pubFile').onchange = () => loadFile($('pubFile'), 'pubIn');
+$('ctFile').onchange = () => loadFile($('ctFile'), 'ctIn');
+$('encBtn').onclick = encrypt;
+$('dlCt').onclick = () => $('ctOut').value && download('cipher.secret', $('ctOut').value);
+$('toDec').onclick = () => { $('ctIn').value = $('ctOut').value; $('ctIn').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+$('decBtn').onclick = decrypt;
+generate();
+</script>
+</body>
+</html>
