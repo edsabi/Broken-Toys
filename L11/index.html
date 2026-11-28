@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 11</title>
+<style>
+  :root{--bg:#faf9f5;--card:#fff;--text:#1f1e1d;--muted:#6b6a65;--border:#e3e1d9;--accent:#534AB7;--accent-bg:#EEEDFE;--good:#3B6D11;--good-bg:#EAF3DE;--bad:#A32D2D;--bad-bg:#FCEBEB}
+  @media(prefers-color-scheme:dark){:root{--bg:#1a1a19;--card:#242423;--text:#ecebe6;--muted:#a09f99;--border:#3a3936;--accent:#AFA9EC;--accent-bg:#2e2a55;--good:#97C459;--good-bg:#173404;--bad:#F09595;--bad-bg:#501313}}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,sans-serif}
+  main{max-width:900px;margin:0 auto;padding:24px 16px 64px}h1{font-size:24px;font-weight:600;margin:0 0 4px}h2{font-size:18px;font-weight:600;margin:0 0 10px}
+  p.sub{color:var(--muted);margin:0 0 20px}section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin:0 0 18px}
+  label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
+  input,textarea,button{font:inherit;color:inherit}
+  input[type=text],textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+  textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;min-height:70px;resize:vertical;word-break:break-all}
+  button{padding:9px 16px;border-radius:8px;border:1px solid var(--border);background:var(--bg);cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  @media(prefers-color-scheme:dark){button.primary{color:#1a1a19}}
+  button:hover{filter:brightness(.96)}button:disabled{opacity:.55;cursor:wait}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace}.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+  .goal{background:var(--accent-bg);border-radius:8px;padding:10px 12px;font-size:14px}
+  table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}th{color:var(--muted);font-weight:500;white-space:nowrap}
+  .msg{padding:10px 12px;border-radius:8px;font-size:14px;margin-top:10px;display:none}.msg.ok{display:block;background:var(--good-bg);color:var(--good)}.msg.err{display:block;background:var(--bad-bg);color:var(--bad)}
+  .result{font-size:18px;font-weight:600;word-break:break-word;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Level 11</h1>
+  <p class="sub">An interactive demo of this level's cipher. Type a message and a key to encrypt, or paste one ciphertext line and a key to decrypt. Any key works Type a message and a key to encrypt, or paste a ciphertext and a key to decrypt. Any key works &mdash; short or long.mdash; short or long.</p>
+
+  <section>
+    <h2>The scheme</h2>
+    <div class="goal">This folder has <span class="mono">cipher.secret</span>, several intercepted messages (a conversation) encrypted with the cipher below, one per line. Recover them.</div>
+    <div style="margin-top:12px"><table>
+      <tr><th>Key</th><td class="mono">your key text is hashed through many iterations, then expanded into a character stream exactly as long as the message needs, so it never repeats</td></tr>
+      <tr><th>Message</th><td class="mono">base64-encoded, then every byte is written as 9 bits, giving one long bit string</td></tr>
+      <tr><th>Per bit</th><td class="mono">a 1 writes the key-stream character at that position; a 0 writes a random letter or digit that is not that key-stream character</td></tr>
+      <tr><th>Output</th><td class="mono">the resulting character string, base64-encoded; that is <span class="mono">cipher.secret</span></td></tr>
+      <tr><th>Decrypt</th><td class="mono">rebuild the key stream from the key, mark each position 1 where the character matches and 0 otherwise, read the bits back in groups of 9, then base64-decode</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Encrypt</h2>
+    <label for="encMsgIn">Message</label>
+    <input id="encMsgIn" type="text" value="hello world">
+    <label for="encKeyIn">Key</label>
+    <textarea id="encKeyIn" placeholder="any text, any length">correct horse battery staple</textarea>
+    <div class="row"><button class="primary" id="encBtn">Encrypt</button><button id="toDec">Send ciphertext to decrypt &darr;</button></div>
+    <label for="ctOut">Ciphertext</label>
+    <textarea id="ctOut" readonly></textarea>
+    <div class="msg" id="encMsg"></div>
+  </section>
+
+  <section>
+    <h2>Decrypt</h2>
+    <label for="ctIn">Ciphertext</label>
+    <textarea id="ctIn" placeholder="base64 ciphertext"></textarea>
+    <label for="decKeyIn">Key</label>
+    <textarea id="decKeyIn" placeholder="the key used to encrypt"></textarea>
+    <div class="row"><button class="primary" id="decBtn">Decrypt</button></div>
+    <div class="msg" id="decMsg"></div>
+    <label>Decrypted message</label>
+    <div class="result" id="decOut">&ndash;</div>
+  </section>
+</main>
+
+<script>
+const ITER = 4096;                 // key-stretch iterations
+const CATS = [[], [], []];
+for (let c = 48; c <= 57; c++) CATS[0].push(c);
+for (let c = 65; c <= 90; c++) CATS[1].push(c);
+for (let c = 97; c <= 122; c++) CATS[2].push(c);
+const ri = n => Math.floor(Math.random() * n);
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+const unb64 = s => decodeURIComponent(escape(atob(s)));
+const enc = new TextEncoder();
+const cat = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+const sha = async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+const b64bytes = u => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
+
+// Derive a key stream of exactly n characters from any key text.
+async function deriveKey(pass, n){
+  const pw = enc.encode(pass);
+  let root = await sha(pw);
+  for (let i = 0; i < ITER; i++) root = await sha(cat(root, pw));      // stretch
+  let out = '', c = 0;
+  while (out.length < n) { out += b64bytes(await sha(cat(root, enc.encode(String(c))))).replace(/=/g, ''); c++; }  // expand
+  return out.slice(0, n);
+}
+
+async function encrypt(message, pass){
+  if (!pass) throw new Error('Key must not be empty.');
+  const msg64 = b64(message);
+  let bits = '';
+  for (const ch of msg64) bits += ch.charCodeAt(0).toString(2).padStart(9, '0');
+  const key = await deriveKey(pass, bits.length);          // key length = bit-stream length
+  let stream = '';
+  for (let i = 0; i < bits.length; i++){
+    const kc = key[i];
+    if (bits[i] === '1') { stream += kc; }
+    else {
+      const p = ri(3); let c = String.fromCharCode(CATS[p][ri(CATS[p].length)]);
+      if (c === kc) { const c2 = CATS[(p + 1) % 3]; c = String.fromCharCode(c2[ri(c2.length)]); }
+      stream += c;
+    }
+  }
+  return btoa(stream);
+}
+async function decrypt(ciphertext, pass){
+  if (!pass) throw new Error('Key must not be empty.');
+  let stream;
+  try { stream = atob(ciphertext.trim()); } catch (e) { throw new Error('Ciphertext is not valid base64.'); }
+  const key = await deriveKey(pass, stream.length);        // same length as the stream
+  let bits = '';
+  for (let n = 0; n < stream.length; n++) bits += (stream[n] === key[n]) ? '1' : '0';
+  let decoded = '';
+  for (let i = 0; i + 9 <= bits.length; i += 9) decoded += String.fromCharCode(parseInt(bits.slice(i, i + 9), 2));
+  try { return unb64(decoded); } catch (e) { throw new Error('Wrong key, or the message does not come out as text.'); }
+}
+
+const $ = id => document.getElementById(id);
+function show(id, t, ok){ $(id).className = 'msg ' + (ok ? 'ok' : 'err'); $(id).textContent = t; }
+async function withBusy(btn, fn){ btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } }
+
+$('encBtn').onclick = () => withBusy($('encBtn'), async () => {
+  try { $('ctOut').value = await encrypt($('encMsgIn').value, $('encKeyIn').value); show('encMsg', 'Encrypted.', true); }
+  catch (e) { show('encMsg', e.message, false); }
+});
+$('toDec').onclick = () => { $('ctIn').value = $('ctOut').value; $('decKeyIn').value = $('encKeyIn').value; $('ctIn').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+$('decBtn').onclick = () => withBusy($('decBtn'), async () => {
+  try { $('decOut').textContent = (await decrypt($('ctIn').value, $('decKeyIn').value)) || '–'; show('decMsg', 'Decrypted.', true); }
+  catch (e) { show('decMsg', e.message, false); $('decOut').textContent = '–'; }
+});
+
+// demo on load
+(async () => {
+  try {
+    $('ctOut').value = await encrypt($('encMsgIn').value, $('encKeyIn').value);
+    $('ctIn').value = $('ctOut').value; $('decKeyIn').value = $('encKeyIn').value;
+    $('decOut').textContent = await decrypt($('ctIn').value, $('decKeyIn').value);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
